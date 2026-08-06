@@ -1,3 +1,9 @@
+import java.io.BufferedReader;
+import java.io.BufferedWriter;
+import java.io.File;
+import java.io.FileReader;
+import java.io.FileWriter;
+import java.io.IOException;
 import java.util.ArrayList;
 
 /*
@@ -8,6 +14,8 @@ import java.util.ArrayList;
  *   - Storing all Student records in an ArrayList
  *   - Adding, searching, updating, and deleting students
  *   - Validating student data before it is stored
+ *   - PERSISTING records to a file (students.txt) so data
+ *     is not lost when the program is closed and reopened
  *
  * Keeping this logic separate from Main.java (which only
  * handles the menu / user interaction) demonstrates good
@@ -20,9 +28,75 @@ public class StudentService {
     // ArrayList used as the in-memory "database" of students.
     private ArrayList<Student> studentList;
 
-    // Constructor initializes the ArrayList.
+    // Name of the file where student records are permanently stored.
+    // It will be created automatically in the same folder as the program.
+    private static final String FILE_NAME = "students.txt";
+
+    // Constructor initializes the ArrayList and loads any
+    // previously saved records from the file, if it exists.
     public StudentService() {
         studentList = new ArrayList<>();
+        loadFromFile();
+    }
+
+    /*
+     * ---------------- FILE PERSISTENCE METHODS ----------------
+     * Records are stored as one line per student, with fields
+     * separated by a comma (a simple CSV-style format):
+     *   rollNumber,name,branch,semester,age,mobileNumber
+     */
+
+    // Reads students.txt (if it exists) and loads all records
+    // into the ArrayList. Called once when the program starts.
+    private void loadFromFile() {
+        File file = new File(FILE_NAME);
+        if (!file.exists()) {
+            return; // No saved data yet - start with an empty list.
+        }
+
+        try (BufferedReader reader = new BufferedReader(new FileReader(file))) {
+            String line;
+            while ((line = reader.readLine()) != null) {
+                if (line.trim().isEmpty()) {
+                    continue; // skip blank lines
+                }
+                String[] parts = line.split(",", -1);
+                if (parts.length != 6) {
+                    continue; // skip malformed lines instead of crashing
+                }
+                int rollNumber = Integer.parseInt(parts[0]);
+                String name = parts[1];
+                String branch = parts[2];
+                int semester = Integer.parseInt(parts[3]);
+                int age = Integer.parseInt(parts[4]);
+                String mobile = parts[5];
+
+                studentList.add(new Student(rollNumber, name, branch, semester, age, mobile));
+            }
+        } catch (IOException | NumberFormatException e) {
+            System.out.println("Warning: Could not fully load saved data (" + e.getMessage() + ")");
+        }
+    }
+
+    // Writes the entire current ArrayList back to students.txt,
+    // overwriting the old file contents. Called after every
+    // add, update, or delete so the file always matches memory.
+    private void saveToFile() {
+        try (BufferedWriter writer = new BufferedWriter(new FileWriter(FILE_NAME))) {
+            for (Student s : studentList) {
+                writer.write(
+                    s.getRollNumber() + "," +
+                    s.getName() + "," +
+                    s.getBranch() + "," +
+                    s.getSemester() + "," +
+                    s.getAge() + "," +
+                    s.getMobileNumber()
+                );
+                writer.newLine();
+            }
+        } catch (IOException e) {
+            System.out.println("Warning: Could not save data to file (" + e.getMessage() + ")");
+        }
     }
 
     /*
@@ -79,6 +153,7 @@ public class StudentService {
 
         Student student = new Student(rollNumber, name, branch, semester, age, mobile);
         studentList.add(student);
+        saveToFile(); // persist the change immediately
     }
 
     // 2. Return the full list of students (used for displaying all records).
@@ -118,6 +193,7 @@ public class StudentService {
         student.setAge(age);
         student.setMobileNumber(mobile);
 
+        saveToFile(); // persist the change immediately
         return true;
     }
 
@@ -129,6 +205,7 @@ public class StudentService {
             return false;
         }
         studentList.remove(student);
+        saveToFile(); // persist the change immediately
         return true;
     }
 
