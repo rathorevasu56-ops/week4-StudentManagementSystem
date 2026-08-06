@@ -55,7 +55,7 @@ public class Main {
                     break;
                 case 6:
                     running = false;
-                    System.out.println("\nThank you for using Student Management System. Goodbye!");
+                    System.out.println("\nThank you for using Student Management System. See you again!");
                     break;
                 default:
                     System.out.println("\nInvalid choice! Please enter a number between 1 and 6.");
